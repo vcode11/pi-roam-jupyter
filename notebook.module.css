@@ -102,3 +102,20 @@
 .errorWrap {
 	padding: 8px 12px;
 }
+
+.pythonRow {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+}
+
+.textInput {
+	flex: 1;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	font-size: 13px;
+	padding: 6px 10px;
+	border-radius: 6px;
+	border: 1px solid var(--border-subtle, rgba(128, 128, 128, 0.35));
+	background: transparent;
+	color: inherit;
+}

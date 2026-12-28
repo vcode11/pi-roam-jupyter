@@ -58,8 +58,13 @@ function NotebookScreen({ held }: ThingViewProps<typeof NotebookKind, ["config",
 	const [mode, setMode] = useState<"doc" | "lab">(config.path ? "doc" : "lab");
 	const [reloadKey, setReloadKey] = useState(0);
 	const [urls, setUrls] = useState<SessionUrls | undefined>(undefined);
+	const [pythonInput, setPythonInput] = useState(config.pythonPath ?? "");
 	const openedKeyRef = useRef<string | undefined>(undefined);
 	const requestSeqRef = useRef(0);
+
+	useEffect(() => {
+		if (config.pythonPath !== undefined) setPythonInput(config.pythonPath);
+	}, [config.pythonPath]);
 
 	const openLiveSession = useCallback(async () => {
 		if (!write) return;
@@ -181,6 +186,34 @@ function NotebookScreen({ held }: ThingViewProps<typeof NotebookKind, ["config",
 								? t("startingServer")
 								: t("stoppedNotice")}
 					</Text>
+					{write !== undefined && (kernel.status === "error" || action.error !== undefined) && (
+						<>
+							<Text>{t("pythonFallbackLabel")}</Text>
+							<div className={styles.pythonRow}>
+								<input
+									data-python-fallback-input
+									className={styles.textInput}
+									value={pythonInput}
+									onChange={(e) => setPythonInput(e.target.value)}
+									placeholder="~/.venv/bin/python"
+									onKeyDown={(e) => {
+										if (e.key === "Enter" && pythonInput.trim()) {
+											void action.run((ctx) => write.configure({ pythonPath: pythonInput.trim() }, ctx));
+										}
+									}}
+								/>
+								<Button
+									data-python-fallback-save
+									disabled={!pythonInput.trim() || action.pending}
+									onClick={() =>
+										void action.run((ctx) => write.configure({ pythonPath: pythonInput.trim() }, ctx))
+									}
+								>
+									{t("saveAndStart")}
+								</Button>
+							</div>
+						</>
+					)}
 				</div>
 			)}
 		</div>

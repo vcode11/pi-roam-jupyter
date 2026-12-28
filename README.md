@@ -20,7 +20,14 @@ pip install jupyterlab
 uv add jupyterlab
 ```
 
-The plugin searches upward from the notebook directory for `.venv/bin/python` or `venv/bin/python`, and uses `python3` if none exists.
+The plugin searches for a Python environment in this order:
+
+1. The notebook's configured `pythonPath` (supports `~/` paths such as `~/.ml/bin/python`).
+2. A `.venv` or `venv` directory walking upward from the notebook folder (or the session's working folder when unlinked).
+3. The `PI_JUPYTER_PYTHON` environment variable (supports `~/` paths).
+4. `python3` on `PATH`.
+
+If startup fails because `jupyterlab` is missing, the pane shows an inline Python path input so you can pick a custom environment.
 
 ## Install in Pi Roam
 

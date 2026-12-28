@@ -25,6 +25,7 @@ import {
 	machineAnswer,
 	reachMachine,
 } from "@earendil-works/pi-roam/v1/server/environments";
+import { PlaceFoldersOf } from "@earendil-works/pi-roam/v1/server/files";
 import {
 	type CellOutputRecord,
 	type NotebookCellRecord,
@@ -340,7 +341,20 @@ export function registerNotebookServer(
 					throw invalid("args", 'No "This device" machine is available in this workspace.');
 				}
 				const machineHost = await reachHostFor(machine, ctx);
-				const rootDir = cfg.path ? parentDir(cfg.path) : machineHost.home;
+				let rootDir: string;
+				if (cfg.path) {
+					rootDir = parentDir(cfg.path);
+				} else {
+					let sessionFolder: string | undefined;
+					try {
+						const placeFolders = await ctx.get(PlaceFoldersOf, { workspace, machine });
+						const folders = placeFolders.folders.value;
+						if (folders.length > 0) sessionFolder = folders[0];
+					} catch {
+						// PlaceFoldersOf unavailable (e.g. unit tests); fall back to machine home.
+					}
+					rootDir = sessionFolder ?? machineHost.home;
+				}
 				const fileName = cfg.path ? baseName(cfg.path) : undefined;
 
 				const existing = kernels.get(thing);

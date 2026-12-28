@@ -39,15 +39,32 @@ type JupyterSessionInfo = {
 	kernel?: { id: string; name: string };
 };
 
-/** Walks upward from startDir looking for a .venv or venv Python, falling back to python3. */
+function expandHome(rawPath: string, home: string): string {
+	const trimmed = rawPath.trim();
+	if (trimmed === "~") return home;
+	if (trimmed.startsWith("~/")) {
+		const base = home.endsWith("/") ? home.slice(0, -1) : home;
+		return `${base}${trimmed.slice(1)}`;
+	}
+	return trimmed;
+}
+
+/**
+ * Resolves the Python executable in order:
+ * 1. Explicit pythonPath (expanding ~/)
+ * 2. Project .venv / venv walking upward from startDir
+ * 3. PI_JUPYTER_PYTHON environment variable (expanding ~/)
+ * 4. python3 on PATH
+ */
 export async function detectPython(
 	env: ExecutionEnv,
 	startDir: string,
 	explicitPython: string | undefined,
+	home: string,
 	context: Context,
 ): Promise<string> {
 	if (explicitPython && explicitPython.trim().length > 0) {
-		return explicitPython.trim();
+		return expandHome(explicitPython, home);
 	}
 
 	const candidates: string[] = [];
@@ -62,6 +79,11 @@ export async function detectPython(
 	for (const candidate of candidates) {
 		const exists = await env.exists(candidate, context);
 		if (exists.ok && exists.value) return candidate;
+	}
+
+	const envPython = process.env.PI_JUPYTER_PYTHON;
+	if (envPython && envPython.trim().length > 0) {
+		return expandHome(envPython, home);
 	}
 
 	return "python3";
@@ -121,7 +143,7 @@ export async function startJupyterLabServer(
 	onExit: (backend: JupyterLabBackend) => void,
 	context: Context,
 ): Promise<JupyterLabBackend> {
-	const pythonPath = await detectPython(host.env, rootDir, explicitPython, context);
+	const pythonPath = await detectPython(host.env, rootDir, explicitPython, host.home, context);
 	const token = randomBytes(24).toString("hex");
 	const controller = new AbortController();
 	const procContext = withAbortSignal(controller.signal, BACKGROUND_CONTEXT);
