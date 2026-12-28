@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "jupyter.notebooks",
+	"version": "0.1.0",
+	"title": "Jupyter Notebook",
+	"description": "Interactive Jupyter notebooks (.ipynb) that people and agents edit and run together on live kernels.",
+	"requires": ["pi.environments", "pi.harness", "pi.mentions"]
+}
