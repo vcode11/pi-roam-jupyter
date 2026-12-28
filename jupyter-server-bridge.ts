@@ -49,12 +49,29 @@ function expandHome(rawPath: string, home: string): string {
 	return trimmed;
 }
 
+/** Reads optional default pythonPath from ~/.config/pi/jupyter.notebooks.json on the target machine (live, no restart). */
+async function readConfigPython(env: ExecutionEnv, home: string, context: Context): Promise<string | undefined> {
+	const configPath = expandHome("~/.config/pi/jupyter.notebooks.json", home);
+	const res = await env.readTextFile(configPath, context);
+	if (!res.ok) return undefined;
+	try {
+		const parsed = JSON.parse(res.value) as { pythonPath?: unknown };
+		if (typeof parsed.pythonPath === "string" && parsed.pythonPath.trim().length > 0) {
+			return expandHome(parsed.pythonPath, home);
+		}
+	} catch {
+		// Ignore malformed user config file and fall through to next candidate.
+	}
+	return undefined;
+}
+
 /**
  * Resolves the Python executable in order:
- * 1. Explicit pythonPath (expanding ~/)
+ * 1. Explicit pythonPath on the notebook (expanding ~/)
  * 2. Project .venv / venv walking upward from startDir
- * 3. PI_JUPYTER_PYTHON environment variable (expanding ~/)
- * 4. python3 on PATH
+ * 3. ~/.config/pi/jupyter.notebooks.json -> { "pythonPath": "..." } (read live, no server restart)
+ * 4. PI_JUPYTER_PYTHON environment variable (expanding ~/)
+ * 5. python3 on PATH
  */
 export async function detectPython(
 	env: ExecutionEnv,
@@ -80,6 +97,9 @@ export async function detectPython(
 		const exists = await env.exists(candidate, context);
 		if (exists.ok && exists.value) return candidate;
 	}
+
+	const configPython = await readConfigPython(env, home, context);
+	if (configPython !== undefined) return configPython;
 
 	const envPython = process.env.PI_JUPYTER_PYTHON;
 	if (envPython && envPython.trim().length > 0) {

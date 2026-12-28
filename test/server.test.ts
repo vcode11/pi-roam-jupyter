@@ -10,7 +10,7 @@ import type { ExecutionEnv } from "@earendil-works/pi-roam/v1/server";
 import type { MachineHost } from "@earendil-works/pi-roam/v1/server/environments";
 import { type KindServer, kindServer, within } from "@earendil-works/pi-roam/v1/testing";
 import { NotebookKind } from "../contract.ts";
-import type { JupyterLabBackend } from "../jupyter-server-bridge.ts";
+import { detectPython, type JupyterLabBackend } from "../jupyter-server-bridge.ts";
 import { parseIpynb } from "../nbformat.ts";
 import { notebooksPlugin } from "../plugin.ts";
 import { registerNotebookServer } from "../server.ts";
@@ -192,4 +192,11 @@ it("lets a Viewer read cells but refuses openSession, edit, and run methods", as
 		assert.equal(ref.interrupt, undefined);
 		await until(ref.cells!, (cells) => cells.length === 1, within("initial cell", ctx));
 	});
+});
+
+it("detectPython reads ~/.config/pi/jupyter.notebooks.json live and expands ~/", async () => {
+	files.set("/home/user/.config/pi/jupyter.notebooks.json", JSON.stringify({ pythonPath: "~/.ml/bin/python" }));
+	const host = createFakeHost();
+	const found = await detectPython(host.env, "/home/user/scratch", undefined, "/home/user", context);
+	assert.equal(found, "/home/user/.ml/bin/python");
 });
